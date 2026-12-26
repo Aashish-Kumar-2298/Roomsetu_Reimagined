@@ -7,6 +7,7 @@ import {
   encryptedLocalStorage,
   maskPhoneNumber,
 } from "./secure-storage"
+import type { Answers } from "@shared/matching/types"
 
 export const SESSION_DURATION_MS = 24 * 60 * 60 * 1000 // 24 hours
 export const SESSION_REMEMBER_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
@@ -26,6 +27,7 @@ export interface User {
   userType: "landlord" | "student"
   college?: string
   course?: string
+  answers?: Answers
 }
 
 interface AuthStore {
@@ -46,6 +48,7 @@ interface AuthStore {
     userType: "landlord" | "student"
     college?: string
     course?: string
+    answers?: Answers
     rememberMe?: boolean
   }) => Promise<{
     success: boolean
@@ -66,10 +69,12 @@ interface AuthStore {
       city?: string
       college?: string
       course?: string
+      answers?: Answers
     },
   ) => Promise<{ success: boolean; error?: string; expiresAt?: number; user?: User }>
   hydrateFromServerSession: () => Promise<boolean>
   updateProfile: (data: Partial<User>) => void
+  updateVibeAnswers: (answers: Answers) => Promise<{ success: boolean; error?: string }>
   setRememberMe: (value: boolean) => void
   touchActivity: () => void
   refreshSession: () => Promise<boolean>
@@ -143,6 +148,7 @@ export const useAuthStore = create<AuthStore>()(
               city: options?.city,
               college: options?.college,
               course: options?.course,
+              answers: options?.answers,
             }),
           })
           const data = (await res.json()) as {
@@ -216,6 +222,7 @@ export const useAuthStore = create<AuthStore>()(
           userType: data.userType,
           college: data.college,
           course: data.course,
+          answers: data.answers,
         })
 
         if (!verified.success || !verified.user) {
@@ -262,6 +269,7 @@ export const useAuthStore = create<AuthStore>()(
             userType: data.user.userType === "landlord" ? "landlord" : "student",
             college: data.user.college,
             course: data.user.course,
+            answers: data.user.answers,
           })
           set({
             user: safeUser,
@@ -304,6 +312,30 @@ export const useAuthStore = create<AuthStore>()(
         })
         if (!updatedUser) return
         set({ user: updatedUser, lastActivityAt: Date.now() })
+      },
+
+      updateVibeAnswers: async (answers: Answers) => {
+        try {
+          const res = await fetch("/api/auth/vibe", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ answers }),
+          })
+          const data = (await res.json()) as { success?: boolean; error?: string; answers?: Answers }
+          if (!res.ok || !data.success) {
+            return { success: false, error: data.error || "Could not update vibe preferences." }
+          }
+          const currentUser = get().user
+          if (currentUser) {
+            set({
+              user: { ...currentUser, answers: data.answers ?? answers },
+              lastActivityAt: Date.now(),
+            })
+          }
+          return { success: true }
+        } catch {
+          return { success: false, error: "Network error while saving vibe preferences." }
+        }
       },
 
       touchActivity: () => {

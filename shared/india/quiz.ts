@@ -113,3 +113,47 @@ export function getQuizQuestions(options?: { includeBudget?: boolean }): QuizIte
 export function findVibeOptionValue(key: Question, raw: string): string | number | undefined {
   return vibeQuestions.find(q => q.key === key)?.options.find(([v]) => String(v) === raw)?.[0]
 }
+
+export type FormattedVibeAnswer = {
+  key: Question
+  label: string
+  value: string
+  dealbreaker: boolean
+}
+
+const shortLabels: Partial<Record<Question, string>> = {
+  sleep: 'Sleep',
+  food: 'Food',
+  nonveg_kitchen: 'Non-veg kitchen',
+  cleanliness: 'Cleanliness',
+  guests: 'Guests',
+  smoking: 'Smoking',
+  drinking: 'Drinking',
+  work_hours: 'Work Hours',
+  social_mood: 'Social Mood',
+  noise: 'Noise',
+}
+
+export function formatVibeAnswers(
+  answers: Partial<Record<Question, { value: string | number | boolean; dealbreaker?: boolean }>>,
+): FormattedVibeAnswer[] {
+  const result: FormattedVibeAnswer[] = []
+  for (const q of vibeQuestions) {
+    const entry = answers[q.key]
+    if (!entry) continue
+    let display: string
+    if (q.kind === 'scale' && typeof entry.value === 'number') {
+      display = `${entry.value}/5`
+    } else {
+      const matched = q.options.find(([v]) => v === entry.value)
+      display = matched ? matched[1] : String(entry.value)
+    }
+    result.push({
+      key: q.key,
+      label: shortLabels[q.key] ?? q.title,
+      value: display,
+      dealbreaker: Boolean(entry.dealbreaker),
+    })
+  }
+  return result
+}

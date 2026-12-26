@@ -6,7 +6,8 @@ import {
   maskPhone,
   verifyStoredOtp,
 } from '@backend/india/auth'
-import { createServerUser, getUserByPhoneHash } from '@backend/india/server'
+import { answersSchema, createServerUser, getUserByPhoneHash } from '@backend/india/server'
+import { vibeQuestions } from '@shared/india/quiz'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -23,6 +24,7 @@ const verifySchema = z.object({
   userType: z.enum(['student', 'landlord']).optional(),
   college: z.string().trim().max(120).optional(),
   course: z.string().trim().max(120).optional(),
+  answers: answersSchema.optional(),
 })
 
 export async function POST(request: Request) {
@@ -61,6 +63,14 @@ export async function POST(request: Request) {
           { status: 400 },
         )
       }
+      const answers = parsed.data.answers || {}
+      const missingQuestion = vibeQuestions.find(q => !answers[q.key])
+      if (missingQuestion) {
+        return Response.json(
+          { success: false, error: `Please answer all vibe & lifestyle questions (missing: ${missingQuestion.title}).` },
+          { status: 400 },
+        )
+      }
       user = createServerUser({
         phoneHash: verified.phoneHash,
         maskedPhone: maskPhone(parsed.data.phone),
@@ -70,6 +80,7 @@ export async function POST(request: Request) {
         userType: parsed.data.userType,
         college: parsed.data.userType === 'student' ? parsed.data.college : undefined,
         course: parsed.data.userType === 'student' ? parsed.data.course : undefined,
+        answers,
       })
     }
   } else if (!user) {
@@ -105,6 +116,7 @@ export async function POST(request: Request) {
         userType: user.userType,
         college: user.college,
         course: user.course,
+        answers: user.answers,
         isVerified: user.isVerified,
         createdAt: user.createdAt,
       },

@@ -1,94 +1,64 @@
-"use client"
+import Link from 'next/link'
 
-import Link from "next/link"
-import { useEffect, useRef } from "react"
-import { gsap } from "gsap"
-import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { MapPin, ArrowUpRight } from "lucide-react"
+const quickLinks = [
+  { label: 'Rooms', href: '/rooms' },
+  { label: 'Roommates', href: '/roommates' },
+  { label: 'List a room', href: '/rooms/new' },
+  { label: 'Create account', href: '/register' },
+]
 
-gsap.registerPlugin(ScrollTrigger)
+const topCities = ['Kanpur', 'Lucknow', 'Delhi', 'Mumbai', 'Bengaluru']
 
 export function Footer() {
-  const footerRef = useRef<HTMLElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        contentRef.current,
-        { opacity: 0, y: 30 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.8,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: footerRef.current,
-            start: "top 90%",
-            toggleActions: "play none none reverse",
-          },
-        },
-      )
-    }, footerRef)
-
-    return () => ctx.revert()
-  }, [])
-
   return (
-    <footer ref={footerRef} className="bg-foreground dark:bg-card py-16">
-      <div ref={contentRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
-          {/* Brand */}
-          <div className="md:col-span-2">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-2xl bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-black text-xl">R</span>
-              </div>
-              <div>
-                <span className="text-2xl font-black text-background dark:text-foreground">RoomSetu</span>
-                <span className="block text-xs font-semibold text-primary">Find rooms in minutes</span>
-              </div>
-            </div>
-            <p className="text-muted dark:text-muted-foreground text-sm max-w-md leading-relaxed">
-              Explore rooms, PGs and flatmate profiles across India. Find a place that fits your budget and lifestyle.
+    <footer className="border-t border-border-default bg-surface py-12">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
+          <div className="space-y-3 md:col-span-2">
+            <Link href="/" className="inline-flex items-center gap-2.5">
+              <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-ink-primary text-sm font-bold text-surface dark:text-canvas">
+                R
+              </span>
+              <span className="text-[17px] font-bold tracking-[-0.02em] text-ink-primary">
+                Roomsetu
+              </span>
+            </Link>
+            <p className="max-w-sm text-sm leading-relaxed text-ink-secondary">
+              Rooms, shared flats, PGs, and compatible flatmates across India. Clear pricing,
+              honest lifestyle matching.
             </p>
           </div>
 
-          {/* Quick Links */}
           <div>
-            <h4 className="font-bold text-background dark:text-foreground mb-4">Quick Links</h4>
-            <ul className="space-y-3">
-              {[
-                { label: "Browse Listings", href: "/rooms" },
-                { label: "List Your Property", href: "/rooms/new" },
-                { label: "Find Matches", href: "/match" },
-                { label: "Find Flatmates", href: "/roommates" },
-              ].map((link) => (
+            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-primary">
+              Explore
+            </h4>
+            <ul className="space-y-2.5">
+              {quickLinks.map(link => (
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="text-muted dark:text-muted-foreground hover:text-primary text-sm transition-colors flex items-center gap-1 group"
+                    className="text-sm text-ink-secondary transition-colors duration-150 hover:text-ink-primary"
                   >
                     {link.label}
-                    <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Popular Areas */}
           <div>
-            <h4 className="font-bold text-background dark:text-foreground mb-4">Explore Cities</h4>
-            <ul className="space-y-3">
-              {["Kanpur", "Lucknow", "Delhi", "Mumbai", "Bengaluru"].map((area) => (
-                <li key={area}>
+            <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-ink-primary">
+              Popular cities
+            </h4>
+            <ul className="space-y-2.5">
+              {topCities.map(city => (
+                <li key={city}>
                   <Link
-                    href={`/rooms?city=${encodeURIComponent(area)}`}
-                    className="text-muted dark:text-muted-foreground hover:text-primary text-sm transition-colors flex items-center gap-2"
+                    href={`/rooms?city=${encodeURIComponent(city)}`}
+                    className="text-sm text-ink-secondary transition-colors duration-150 hover:text-ink-primary"
                   >
-                    <MapPin className="w-3 h-3" />
-                    {area}
+                    {city}
                   </Link>
                 </li>
               ))}
@@ -96,10 +66,9 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-muted/20 dark:border-border flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-muted dark:text-muted-foreground">
-            © {new Date().getFullYear()} RoomSetu. Made for students, by students.
-          </p>
+        <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-border-default pt-6 text-xs text-ink-secondary sm:flex-row sm:items-center">
+          <p>© {new Date().getFullYear()} Roomsetu. Built for students and young professionals.</p>
+          <p className="text-ink-muted">India-wide preview · Zero brokerage</p>
         </div>
       </div>
     </footer>

@@ -31,6 +31,9 @@ import {
 import { useAuthStore } from "@/lib/auth-store"
 import { hashPhoneNumber } from "@/lib/secure-storage"
 import { getSafeImageUrl } from "@shared/security/url"
+import { formatVibeAnswers, vibeQuestions } from "@shared/india/quiz"
+import type { Answers } from "@shared/matching/types"
+import { VibeFields } from "@/components/india/vibe-fields"
 import { useListingsStore } from "@/lib/listings-store"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -62,7 +65,7 @@ import type { Listing } from "@/lib/data"
 
 export default function ProfilePage() {
   const router = useRouter()
-  const { user, isAuthenticated, logout, updateProfile } = useAuthStore()
+  const { user, isAuthenticated, logout, updateProfile, updateVibeAnswers } = useAuthStore()
   const listings = useListingsStore((state) => state.listings)
   const toggleAvailability = useListingsStore((state) => state.toggleAvailability)
   const deleteListing = useListingsStore((state) => state.deleteListing)
@@ -72,6 +75,38 @@ export default function ProfilePage() {
   const listingsRef = useRef<HTMLDivElement>(null)
 
   const [isEditingProfile, setIsEditingProfile] = useState(false)
+  const [isEditingVibe, setIsEditingVibe] = useState(false)
+  const [vibeDraft, setVibeDraft] = useState<Answers>({})
+  const [vibeStatus, setVibeStatus] = useState("")
+  const [vibeError, setVibeError] = useState("")
+  const [savingVibe, setSavingVibe] = useState(false)
+  const vibeTraits = useMemo(() => formatVibeAnswers(user?.answers || {}), [user?.answers])
+
+  const openVibeEditor = () => {
+    setVibeDraft({ ...(user?.answers || {}) })
+    setVibeStatus("")
+    setVibeError("")
+    setIsEditingVibe(true)
+  }
+
+  const handleSaveVibe = async () => {
+    const missing = vibeQuestions.find((q) => !vibeDraft[q.key])
+    if (missing) {
+      setVibeError(`Please answer all vibe & lifestyle questions (missing: ${missing.title}).`)
+      return
+    }
+    setSavingVibe(true)
+    setVibeError("")
+    setVibeStatus("")
+    const res = await updateVibeAnswers(vibeDraft)
+    setSavingVibe(false)
+    if (res.success) {
+      setIsEditingVibe(false)
+      setVibeStatus("Vibe preferences updated. Roommate matches will recalculate.")
+    } else {
+      setVibeError(res.error || "Could not update vibe preferences.")
+    }
+  }
   const [editForm, setEditForm] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -396,6 +431,88 @@ export default function ProfilePage() {
             )}
           </div>
         </div>
+
+        {/* Vibe Preferences Summary & Live Editor (Manage Account) */}
+        <Card className="border border-border-default rounded-2xl mb-8">
+          <CardHeader className="flex flex-row items-center justify-between gap-4 pb-3">
+            <div>
+              <CardTitle className="text-lg font-semibold">Vibe & lifestyle</CardTitle>
+              <CardDescription>
+                Saved to your account and used automatically to rank swipeable roommate cards
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" asChild className="rounded-xl">
+                <Link href="/account">Manage account</Link>
+              </Button>
+              {!isEditingVibe ? (
+                <Button variant="outline" size="sm" onClick={openVibeEditor} className="rounded-xl">
+                  Edit vibe
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditingVibe(false)}
+                  className="rounded-xl"
+                >
+                  Cancel
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {isEditingVibe ? (
+              <>
+                <VibeFields answers={vibeDraft} onChange={setVibeDraft} />
+                {vibeError && (
+                  <p role="alert" className="text-sm text-[#DC2626]">
+                    {vibeError}
+                  </p>
+                )}
+                <div className="flex gap-2">
+                  <Button
+                    disabled={savingVibe}
+                    onClick={() => void handleSaveVibe()}
+                    className="rounded-xl bg-brand text-brand-on-primary hover:bg-brand-hover"
+                  >
+                    {savingVibe ? "Saving…" : "Save vibe preferences"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setIsEditingVibe(false)}
+                    className="rounded-xl"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </>
+            ) : vibeTraits.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {vibeTraits.map((trait) => (
+                  <Badge
+                    key={trait.key}
+                    variant="secondary"
+                    className={`rounded-full px-3 py-1 text-xs font-medium ${
+                      trait.dealbreaker ? "bg-brand-soft text-brand-text" : ""
+                    }`}
+                  >
+                    {`${trait.label}: ${trait.value}${trait.dealbreaker ? " • Must" : ""}`}
+                  </Badge>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No vibe answers saved yet. Click <strong>Edit vibe</strong> to set your lifestyle preferences.
+              </p>
+            )}
+            {vibeStatus && (
+              <p role="status" className="text-sm font-medium text-accent-teal">
+                {vibeStatus}
+              </p>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Content Section - Different for students vs landlords */}
         {isStudent ? (

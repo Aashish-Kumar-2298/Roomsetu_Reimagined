@@ -20,6 +20,7 @@ export interface ServerUser {
   userType: 'student' | 'landlord'
   college?: string
   course?: string
+  answers: Answers
   isVerified: boolean
   createdAt: string
 }
@@ -104,6 +105,8 @@ function database() {
   if (!columns.includes('gender')) db.exec("ALTER TABLE rooms ADD COLUMN gender TEXT NOT NULL DEFAULT 'other'")
   if (!columns.includes('answers')) db.exec("ALTER TABLE rooms ADD COLUMN answers TEXT NOT NULL DEFAULT '{}'")
   if (!columns.includes('ownerId')) db.exec("ALTER TABLE rooms ADD COLUMN ownerId TEXT")
+  const userColumns = db.prepare('PRAGMA table_info(users)').all().map(c => c.name)
+  if (!userColumns.includes('answers')) db.exec("ALTER TABLE users ADD COLUMN answers TEXT NOT NULL DEFAULT '{}'")
   if (!db.prepare("SELECT key FROM app_meta WHERE key = 'demo-users-seeded'").get()) {
     const demoUsers = [
       { id: 'demo-landlord-1', phone: '+919876543210', name: 'Rajesh Kumar', city: 'Prayagraj', userType: 'landlord' as const },
@@ -282,6 +285,12 @@ export function listRoommates(state?: string, city?: string): Roommate[] {
 }
 
 function asServerUser(row: Record<string, unknown>): ServerUser {
+  let answers: Answers = {}
+  try {
+    answers = JSON.parse(String(row.answers || '{}')) as Answers
+  } catch {
+    answers = {}
+  }
   return {
     id: String(row.id),
     phoneHash: String(row.phoneHash),
@@ -292,6 +301,7 @@ function asServerUser(row: Record<string, unknown>): ServerUser {
     userType: row.userType === 'landlord' ? 'landlord' : 'student',
     college: row.college ? String(row.college) : undefined,
     course: row.course ? String(row.course) : undefined,
+    answers,
     isVerified: Boolean(row.isVerified),
     createdAt: String(row.createdAt),
   }
@@ -316,12 +326,13 @@ export function createServerUser(input: {
   userType: 'student' | 'landlord'
   college?: string
   course?: string
+  answers?: Answers
 }): ServerUser {
   const id = `usr_${input.phoneHash.slice(0, 16)}`
   const createdAt = new Date().toISOString()
   database().prepare(`INSERT OR IGNORE INTO users
-    (id,phoneHash,maskedPhone,name,email,city,userType,college,course,isVerified,createdAt)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?)`).run(
+    (id,phoneHash,maskedPhone,name,email,city,userType,college,course,answers,isVerified,createdAt)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).run(
     id,
     input.phoneHash,
     input.maskedPhone,
@@ -331,8 +342,14 @@ export function createServerUser(input: {
     input.userType,
     input.college?.trim() || null,
     input.course?.trim() || null,
+    JSON.stringify(input.answers || {}),
     1,
     createdAt,
   )
   return getUserByPhoneHash(input.phoneHash)!
+}
+
+export function updateServerUserAnswers(id: string, answers: Answers): ServerUser | undefined {
+  database().prepare('UPDATE users SET answers = ? WHERE id = ?').run(JSON.stringify(answers), id)
+  return getUserById(id)
 }

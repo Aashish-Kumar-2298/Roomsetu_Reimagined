@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import React, { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { emptyProfile, type Profile } from './demo'
 import { clearApiSessionToken, setApiSessionToken } from './india-api'
+import type { Answers, Question } from '../../../shared/matching/types'
 
 const STORAGE_KEY = 'roomsetu-demo-v2'
 const LEGACY_STORAGE_KEY = 'roomsetu-demo-v1'
@@ -63,6 +64,8 @@ type Store = {
   logout: () => void
   update: (fn: (s: State) => State) => void
   profile: (patch: Partial<Profile>) => void
+  editVibeAnswer: (key: Question, value: string | number | undefined, dealbreaker?: boolean) => void
+  saveVibeAnswers: (answers: Answers) => void
   reset: () => void
 }
 
@@ -193,6 +196,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     logout: clearPersistedState,
     update: setState,
     profile: patch => setState(s => ({ ...s, profile: sanitizeProfile({ ...s.profile, ...patch }) })),
+    editVibeAnswer: (key, value, dealbreaker = false) =>
+      setState(s => {
+        const answers = { ...s.profile.answers }
+        if (value === undefined) delete answers[key]
+        else answers[key] = { value, dealbreaker }
+        return { ...s, profile: { ...s.profile, answers } }
+      }),
+    saveVibeAnswers: answers =>
+      setState(s => ({
+        ...s,
+        profile: { ...s.profile, answers: { ...answers } },
+      })),
     reset: clearPersistedState,
   }
   return <Context.Provider value={store}>{children}</Context.Provider>

@@ -1,7 +1,6 @@
 "use client"
 
 import React, { Component, type ErrorInfo, type ReactNode } from "react"
-import { Button } from "@/components/ui/button"
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -35,20 +34,30 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       return (
         <div
           role="alert"
-          className="mx-auto my-12 flex max-w-lg flex-col items-center justify-center rounded-3xl border-2 border-border bg-card p-8 text-center shadow-sm"
+          className="mx-auto my-16 flex max-w-md flex-col items-center rounded-2xl border border-border-default bg-surface p-8 text-center shadow-sm"
         >
-          <h2 className="text-2xl font-black text-foreground">
+          <h2 className="text-xl font-semibold text-ink-primary">
             {this.props.title || "Something went wrong"}
           </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-sm text-ink-secondary">
             {this.props.description ||
               "We hit an unexpected error while rendering this section. Please try again."}
           </p>
           <div className="mt-6 flex gap-3">
-            <Button onClick={this.handleReset}>Try again</Button>
-            <Button variant="outline" onClick={() => window.location.assign("/")}>
+            <button
+              type="button"
+              onClick={this.handleReset}
+              className="h-10 rounded-[10px] bg-brand px-4 text-sm font-semibold text-brand-on-primary transition-colors hover:bg-brand-hover"
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.assign("/")}
+              className="h-10 rounded-[10px] border border-border-default bg-surface px-4 text-sm font-medium text-ink-primary transition-colors hover:bg-subtle"
+            >
               Go home
-            </Button>
+            </button>
           </div>
         </div>
       )

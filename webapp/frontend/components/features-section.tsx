@@ -1,133 +1,67 @@
-"use client"
-
-import { useEffect, useRef } from "react"
-import { gsap } from "gsap"
-import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { Shield, Phone, MapPin, Banknote, Zap, Clock } from "lucide-react"
-
-gsap.registerPlugin(ScrollTrigger)
+import { Banknote, Compass, Flag, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react'
 
 const features = [
   {
-    icon: Zap,
-    title: "Quick Discovery",
-    description: "Browse rooms and PGs across India in one place.",
-    color: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+    icon: Compass,
+    title: 'Nationwide discovery',
+    description: 'Search every Indian state and UT by city, locality, property type, and move-in window.',
   },
   {
-    icon: Shield,
-    title: "Listing Reports",
-    description: "Flag a listing when something looks wrong.",
-    color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+    icon: SlidersHorizontal,
+    title: 'Explainable vibe scores',
+    description: 'Weighted compatibility across sleep, cleanliness, food, noise, guests, and social mood.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Server-verified dealbreakers',
+    description: 'Budget bounds and dealbreaker rules are enforced on the API, never just in the browser.',
+  },
+  {
+    icon: Users,
+    title: 'Find a flat together',
+    description: 'Meet seekers heading to the same city and swipe through ranked flatmate profiles.',
   },
   {
     icon: Banknote,
-    title: "Budget Matching",
-    description: "Compare monthly rents with your preferred budget.",
-    color: "bg-primary/10 text-primary",
+    title: 'Transparent monthly rents',
+    description: 'Compare rent, deposit, and furnishing side by side with zero hidden brokerage.',
   },
   {
-    icon: MapPin,
-    title: "India-wide Search",
-    description: "Choose a state, city and neighbourhood to explore.",
-    color: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  },
-  {
-    icon: Phone,
-    title: "Flatmate Discovery",
-    description: "Find people who want to search for a flat together.",
-    color: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
-  },
-  {
-    icon: Clock,
-    title: "Vibe Matching",
-    description: "Compare lifestyle preferences and see why a room fits.",
-    color: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+    icon: Flag,
+    title: 'Community reporting',
+    description: 'Flag inaccurate or suspicious listings directly for moderation review.',
   },
 ]
 
 export function FeaturesSection() {
-  const sectionRef = useRef<HTMLElement>(null)
-  const headingRef = useRef<HTMLDivElement>(null)
-  const cardsRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        headingRef.current,
-        { opacity: 0, y: 40 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.8,
-          ease: "power3.out",
-          scrollTrigger: {
-            trigger: headingRef.current,
-            start: "top 85%",
-            toggleActions: "play none none reverse",
-          },
-        },
-      )
-
-      // Staggered feature cards
-      const cards = cardsRef.current?.children
-      if (cards) {
-        gsap.fromTo(
-          cards,
-          { opacity: 0, y: 40, rotateX: -10 },
-          {
-            opacity: 1,
-            y: 0,
-            rotateX: 0,
-            duration: 0.6,
-            stagger: 0.1,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: cardsRef.current,
-              start: "top 85%",
-              toggleActions: "play none none reverse",
-            },
-          },
-        )
-      }
-    }, sectionRef)
-
-    return () => ctx.revert()
-  }, [])
-
   return (
-    <section ref={sectionRef} className="py-24 bg-secondary/30">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div ref={headingRef} className="text-center mb-16">
-          <span className="text-sm font-bold text-primary uppercase tracking-wider">Why RoomSetu</span>
-          <h2 className="text-4xl sm:text-5xl font-black text-foreground mt-3 tracking-tight">
-            The smartest way to
-            <br />
-            find your room
+    <section className="border-t border-border-default bg-surface py-16 lg:py-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="mb-12 max-w-2xl space-y-3">
+          <p className="text-xs font-semibold uppercase tracking-wider text-accent-teal">
+            Built for everyday living
+          </p>
+          <h2 className="text-2xl font-bold tracking-[-0.02em] text-ink-primary sm:text-[28px]">
+            Everything you need to move in with confidence
           </h2>
-          <p className="text-muted-foreground mt-4 text-lg max-w-2xl mx-auto">
-            Explore rooms and flatmate options that fit your budget and lifestyle.
+          <p className="text-[15px] text-ink-secondary">
+            Clean filters, honest compatibility scores, and thoughtful defaults across desktop and mobile.
           </p>
         </div>
 
-        <div ref={cardsRef} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((feature) => {
-            const Icon = feature.icon
-            return (
-              <div
-                key={feature.title}
-                className="group bg-card rounded-3xl p-8 border-2 border-transparent hover:border-primary/20 transition-all duration-300 hover:shadow-xl"
-              >
-                <div
-                  className={`w-14 h-14 ${feature.color} rounded-2xl flex items-center justify-center mb-6 group-hover:scale-110 transition-transform`}
-                >
-                  <Icon className="w-7 h-7" />
-                </div>
-                <h3 className="font-bold text-xl text-foreground mb-2">{feature.title}</h3>
-                <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
-              </div>
-            )
-          })}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+          {features.map(({ icon: Icon, title, description }) => (
+            <div
+              key={title}
+              className="rounded-2xl border border-border-default bg-canvas p-6 transition-colors duration-150 hover:border-border-strong"
+            >
+              <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border-default bg-surface text-ink-primary">
+                <Icon className="h-5 w-5" />
+              </span>
+              <h3 className="text-base font-semibold text-ink-primary">{title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{description}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>

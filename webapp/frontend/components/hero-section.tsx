@@ -1,251 +1,139 @@
-"use client"
+'use client'
 
-import { useEffect, useRef } from "react"
-import Link from "next/link"
-import { gsap } from "gsap"
-import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { ArrowRight, Search, MapPin, Zap, Shield, Sparkles } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import Link from 'next/link'
+import { ArrowRight, BadgeCheck, LogIn, MapPin, ShieldCheck, UserPlus, Users } from 'lucide-react'
+import { useAuthStore } from '@/lib/auth-store'
 
-gsap.registerPlugin(ScrollTrigger)
-
-const stats = [
-  { value: "36", label: "States & UTs" },
-  { value: "₹", label: "Monthly Rents" },
-  { value: "India", label: "Nationwide Search" },
+const highlights = [
+  { value: '36', label: 'States & UTs' },
+  { value: '10', label: 'Vibe traits at signup' },
+  { value: '0%', label: 'Brokerage fees' },
 ]
 
 export function HeroSection() {
-  const heroRef = useRef<HTMLDivElement>(null)
-  const headlineRef = useRef<HTMLHeadingElement>(null)
-  const subtextRef = useRef<HTMLParagraphElement>(null)
-  const ctaRef = useRef<HTMLDivElement>(null)
-  const statsRef = useRef<HTMLDivElement>(null)
-  const badgeRef = useRef<HTMLDivElement>(null)
-  const floatingRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power4.out" } })
-
-      // Badge elastic bounce
-      tl.fromTo(
-        badgeRef.current,
-        { scale: 0, opacity: 0, rotate: -10 },
-        { scale: 1, opacity: 1, rotate: 0, duration: 0.6, ease: "elastic.out(1, 0.5)" },
-      )
-
-      // Headline split text animation effect
-      if (headlineRef.current) {
-        tl.fromTo(
-          headlineRef.current,
-          {
-            y: 120,
-            opacity: 0,
-            clipPath: "polygon(0 100%, 100% 100%, 100% 100%, 0 100%)",
-          },
-          {
-            y: 0,
-            opacity: 1,
-            clipPath: "polygon(0 0%, 100% 0%, 100% 100%, 0 100%)",
-            duration: 1.2,
-            ease: "power4.out",
-          },
-          "-=0.3",
-        )
-      }
-
-      // Subtext with blur reveal
-      tl.fromTo(
-        subtextRef.current,
-        { y: 50, opacity: 0, filter: "blur(10px)" },
-        { y: 0, opacity: 1, filter: "blur(0px)", duration: 0.8 },
-        "-=0.6",
-      )
-
-      // CTA buttons with stagger and scale
-      tl.fromTo(
-        ctaRef.current?.children || [],
-        { y: 40, opacity: 0, scale: 0.9 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.6, stagger: 0.15, ease: "back.out(1.7)" },
-        "-=0.4",
-      )
-
-      // Stats with counter-like effect
-      tl.fromTo(
-        statsRef.current?.children || [],
-        { y: 60, opacity: 0, scale: 0.7 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.6, stagger: 0.12, ease: "back.out(1.4)" },
-        "-=0.3",
-      )
-
-      // Floating elements with complex animation
-      const floatingElements = floatingRef.current?.children || []
-      gsap.to(floatingElements, {
-        y: -20,
-        rotation: "random(-5, 5)",
-        duration: "random(2, 3)",
-        ease: "sine.inOut",
-        stagger: { each: 0.2, repeat: -1, yoyo: true },
-      })
-
-      // Parallax scroll effect
-      gsap.to(heroRef.current, {
-        yPercent: 10,
-        ease: "none",
-        scrollTrigger: {
-          trigger: heroRef.current,
-          start: "top top",
-          end: "bottom top",
-          scrub: 1.5,
-        },
-      })
-    }, heroRef)
-
-    return () => ctx.revert()
-  }, [])
+  const { isAuthenticated } = useAuthStore()
 
   return (
-    <section
-      ref={heroRef}
-      className="relative min-h-[100vh] flex items-center justify-center overflow-hidden bg-background"
-    >
-      {/* Background gradients */}
-<div className="absolute inset-0 pointer-events-none overflow-hidden ">
-  {/* Base Gradient */}
-  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-accent/10 " />
-
-  {/* Primary Glow Orb */}
-  <div className="
-    absolute top-0 right-0 
-    w-[900px] h-[900px]
-    bg-primary/10
-    rounded-full 
-    blur-[140px]
-    -translate-y-1/2 translate-x-1/2
-    animate-[float_10s_ease-in-out_infinite]
-    will-change-transform
-  " />
-
-  {/* Secondary Glow Orb */}
-  <div className="
-    absolute bottom-0 left-0 
-    w-[650px] h-[650px]
-    bg-accent/20
-    rounded-full
-    blur-[120px]
-    translate-y-1/2 -translate-x-1/2
-    animate-[floatReverse_12s_ease-in-out_infinite]
-    will-change-transform
-  " />
-
-  {/* Micro grain for cinematic texture */}
-  <div className="absolute inset-0 opacity-[0.04] bg-[url('/noise.png')]" />
-</div>
-
-      {/* Floating decorative elements */}
-      {/* <div ref={floatingRef} className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-[20%] left-[10%] w-20 h-20 rounded-3xl bg-primary/20 backdrop-blur-sm flex items-center justify-center shadow-xl">
-          <Zap className="w-8 h-8 text-primary" />
-        </div>
-        <div className="absolute top-[15%] right-[15%] w-16 h-16 rounded-2xl bg-accent/30 backdrop-blur-sm flex items-center justify-center shadow-lg">
-          <Shield className="w-6 h-6 text-foreground/60" />
-        </div>
-        <div className="absolute bottom-[25%] right-[10%] w-14 h-14 rounded-xl bg-primary/15 backdrop-blur-sm flex items-center justify-center shadow-lg">
-          <Sparkles className="w-5 h-5 text-primary" />
-        </div>
-      </div> */}
-
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-20 pb-10">
-        <div
-          ref={badgeRef}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary/10 border border-primary/20 mb-8 shadow-lg"
-        >
-          <span className="relative flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-          </span>
-          <span className="text-sm font-bold text-primary">Across India</span>
-        </div>
-
-        <h1
-          ref={headlineRef}
-          className="text-5xl sm:text-6xl lg:text-8xl font-black text-foreground leading-[0.95] tracking-tight"
-        >
-          Find your
-          <br />
-          <span className="text-primary relative inline-block">
-            perfect room
-            <svg
-              className="absolute -bottom-2 left-0 w-full h-4 text-primary/30"
-              viewBox="0 0 200 12"
-              preserveAspectRatio="none"
-            >
-              <path
-                d="M0,6 Q50,12 100,6 T200,6"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-            </svg>
-          </span>
-          <br />
-          <span className="text-muted-foreground">in minutes</span>
-        </h1>
-
-        <p ref={subtextRef} className="mt-8 text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-          Discover rooms, flats and PGs in cities across India.
-        </p>
-
-        <div ref={ctaRef} className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <Button
-            size="lg"
-            className="text-base px-8 py-7 rounded-2xl font-bold shadow-xl shadow-primary/25 hover:shadow-2xl hover:shadow-primary/30 transition-all duration-300 group"
-            asChild
-          >
-            <Link href="/rooms">
-            <Search className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" />
-            Browse Rooms
-            <ArrowRight className="w-5 h-5 ml-2 group-hover:translate-x-1 transition-transform" />
-            </Link>
-          </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            className="text-base px-8 py-7 rounded-2xl font-bold bg-card/50 backdrop-blur-sm border-2 hover:bg-card hover:border-primary/50 transition-all duration-300"
-            asChild
-          >
-            <Link href="/rooms/new">List Your Property</Link>
-          </Button>
-        </div>
-
-        <div ref={statsRef} className="mt-16 flex flex-wrap items-center justify-center gap-8 sm:gap-16">
-          {stats.map((stat) => (
-            <div key={stat.label} className="text-center group cursor-default">
-              <div className="text-4xl sm:text-5xl font-black text-foreground group-hover:text-primary transition-colors">
-                {stat.value}
-              </div>
-              <div className="text-sm font-medium text-muted-foreground mt-1">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Location indicator */}
-        {(
-          <div className="mt-12 inline-flex items-center gap-2 px-5 py-3 rounded-full bg-card border border-border shadow-lg">
-            <MapPin className="w-5 h-5 text-primary animate-bounce" />
-            <span className="text-sm font-medium text-foreground">
-              Explore rooms <span className="font-bold text-primary">across India</span>
-            </span>
+    <section className="border-b border-border-default bg-canvas">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-16 lg:py-24">
+        {/* Left: Landing Entry — Login / Create Account */}
+        <div className="space-y-8 lg:col-span-7">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border-default bg-accent-teal-soft px-3 py-1 text-xs font-medium text-accent-teal">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Rooms & Roommates across India</span>
           </div>
-        )}
-      </div>
 
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2">
-        <div className="w-6 h-10 rounded-full border-2 border-muted-foreground/30 flex items-start justify-center p-1">
-          <div className="w-1.5 h-3 rounded-full bg-primary animate-bounce" />
+          <div className="space-y-4">
+            <h1 className="text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-ink-primary sm:text-5xl lg:text-[56px]">
+              Find your room.
+              <br />
+              Swipe roommates who match your vibe.
+            </h1>
+            <p className="max-w-xl text-[15px] leading-relaxed text-ink-secondary sm:text-base">
+              Browse all rooms in a clean filterable grid with full details on click, and swipe
+              through roommate cards ranked by the lifestyle vibe you set during signup.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {isAuthenticated ? (
+              <>
+                <Link
+                  href="/rooms"
+                  className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-on-primary transition-colors duration-150 hover:bg-brand-hover"
+                >
+                  <span>Browse rooms</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/roommates"
+                  className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-default bg-surface px-6 text-sm font-semibold text-ink-primary transition-colors duration-150 hover:border-border-strong hover:bg-subtle"
+                >
+                  <Users className="h-4 w-4 text-ink-secondary" />
+                  <span>Find roommates</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  href="/register"
+                  className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand px-6 text-sm font-semibold text-brand-on-primary transition-colors duration-150 hover:bg-brand-hover"
+                >
+                  <UserPlus className="h-4 w-4" />
+                  <span>Create account</span>
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/login"
+                  className="inline-flex h-12 items-center gap-2 rounded-xl border border-border-default bg-surface px-6 text-sm font-semibold text-ink-primary transition-colors duration-150 hover:border-border-strong hover:bg-subtle"
+                >
+                  <LogIn className="h-4 w-4 text-ink-secondary" />
+                  <span>Sign in</span>
+                </Link>
+              </>
+            )}
+          </div>
+
+          <div className="grid max-w-md grid-cols-3 gap-6 border-t border-border-default pt-6">
+            {highlights.map(item => (
+              <div key={item.label}>
+                <p className="text-2xl font-bold tracking-[-0.02em] text-ink-primary">
+                  {item.value}
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-ink-secondary">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: Clean Room Preview Card */}
+        <div className="lg:col-span-5">
+          <div className="card-tactile overflow-hidden rounded-2xl p-4 sm:p-5">
+            <div className="relative overflow-hidden rounded-2xl bg-subtle">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/modern-flat-living-room.jpg"
+                alt="Furnished shared flat living room"
+                className="aspect-[16/10] w-full object-cover"
+              />
+              <div className="absolute left-3 top-3 flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-medium text-accent-teal shadow-sm">
+                  <BadgeCheck className="h-3.5 w-3.5" />
+                  Verified
+                </span>
+                <span className="rounded-full bg-surface/95 px-2.5 py-1 text-xs font-medium text-ink-primary shadow-sm">
+                  Flat
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-ink-primary">
+                    Sunlit 2BHK shared flat
+                  </h2>
+                  <p className="mt-0.5 flex items-center gap-1 text-[13px] text-ink-secondary">
+                    <MapPin className="h-3.5 w-3.5 text-ink-muted" />
+                    Kalyanpur, Kanpur
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="text-base font-bold text-ink-primary">₹8,500</p>
+                  <p className="text-xs text-ink-secondary">/month</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand-text">
+                  Click for full details
+                </span>
+                <span className="rounded-full bg-subtle px-2.5 py-1 text-xs font-medium text-ink-secondary">
+                  Furnished
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { Alert, Image } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import * as ImagePicker from 'expo-image-picker'
-import { Button, Choice, Field, Heading, Label, Muted, Screen } from '../components/ui'
+import { Button, Chip, Choice, Field, Heading, Label, Muted, Screen } from '../components/ui'
+import { formatVibeAnswers } from '../../../shared/india/quiz'
 import { useStore } from '../lib/store'
 import type { Gender, Preference } from '../../../shared/matching/types'
 
 export default function ProfileScreen() {
   const { state, profile } = useStore()
   const p = state.profile
+  const vibeTraits = formatVibeAnswers(p.answers)
   const { edit } = useLocalSearchParams<{ edit?: string }>()
   const [age, setAge] = useState(String(p.age))
   async function pickPhoto() {
@@ -40,6 +42,19 @@ export default function ProfileScreen() {
     <Label>Short bio</Label><Field value={p.bio} onChangeText={bio => profile({ bio })} multiline maxLength={250} placeholder="What should a roommate know?" />
     {p.photo && <Image source={{ uri: p.photo }} style={{ width: 90, height: 90, borderRadius: 16 }} />}
     <Button secondary label="Choose profile photo" onPress={pickPhoto} />
+    <Label>Vibe preferences</Label>
+    {vibeTraits.length > 0 ? (
+      <Chip tone="neutral">{`${vibeTraits.length} answered`}</Chip>
+    ) : (
+      <Muted>No vibe answers saved yet.</Muted>
+    )}
+    {vibeTraits.length > 0 && (
+      <Button
+        secondary
+        label="Edit vibe quiz"
+        onPress={() => router.push({ pathname: '/quiz', params: { mode: 'edit' } })}
+      />
+    )}
     <Button label="Save and continue" onPress={next} />
   </Screen>
 }

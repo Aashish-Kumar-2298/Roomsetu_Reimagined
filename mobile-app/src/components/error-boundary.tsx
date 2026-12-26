@@ -1,6 +1,6 @@
 import React, { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { colors } from './ui'
+import { themeColors } from '../../../shared/theme/tokens'
 
 interface Props {
   children: ReactNode
@@ -27,6 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      const p = themeColors.light
       return (
         <View
           accessibilityRole="alert"
@@ -35,28 +36,29 @@ export class ErrorBoundary extends Component<Props, State> {
             justifyContent: 'center',
             alignItems: 'center',
             padding: 24,
-            backgroundColor: colors.bg,
+            backgroundColor: p.canvas,
             gap: 12,
           }}
         >
-          <Text style={{ fontSize: 22, fontWeight: '800', color: colors.ink, textAlign: 'center' }}>
+          <Text style={{ fontSize: 20, fontWeight: '700', color: p.textPrimary, textAlign: 'center' }}>
             Something went wrong
           </Text>
-          <Text style={{ fontSize: 15, color: colors.muted, textAlign: 'center' }}>
+          <Text style={{ fontSize: 14, color: p.textSecondary, textAlign: 'center', lineHeight: 20 }}>
             An unexpected error occurred. Tap below to try loading this screen again.
           </Text>
           <Pressable
             accessibilityRole="button"
             onPress={this.reset}
-            style={{
+            style={({ pressed }) => ({
               marginTop: 8,
-              backgroundColor: colors.accent,
+              backgroundColor: pressed ? p.brandPressed : p.brand,
               paddingHorizontal: 24,
-              paddingVertical: 14,
-              borderRadius: 16,
-            }}
+              minHeight: 46,
+              borderRadius: 12,
+              justifyContent: 'center',
+            })}
           >
-            <Text style={{ fontWeight: '700', fontSize: 15, color: '#fff' }}>Try again</Text>
+            <Text style={{ fontWeight: '600', fontSize: 15, color: p.brandOnPrimary }}>Try again</Text>
           </Pressable>
         </View>
       )

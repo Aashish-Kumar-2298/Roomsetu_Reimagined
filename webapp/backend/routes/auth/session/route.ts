@@ -39,6 +39,7 @@ export async function GET(request: Request) {
           userType: serverUser.userType,
           college: serverUser.college,
           course: serverUser.course,
+          answers: serverUser.answers,
           isVerified: serverUser.isVerified,
           createdAt: serverUser.createdAt,
         }
