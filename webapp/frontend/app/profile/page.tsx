@@ -1,53 +1,39 @@
 "use client"
 
-import { useEffect, useRef, useState, useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import Image from "next/image"
-import { gsap } from "gsap"
 import {
-  User,
-  Phone,
+  ArrowRight,
+  BadgeCheck,
+  BookOpen,
+  Building2,
+  Calendar,
+  Edit2,
+  Eye,
+  GraduationCap,
+  Home,
+  Loader2,
+  LogOut,
   Mail,
   MapPin,
+  Phone,
   Plus,
-  Eye,
-  Edit2,
-  Trash2,
-  Home,
-  LogOut,
-  Shield,
-  IndianRupee,
-  Calendar,
+  Search,
+  Settings,
   ToggleLeft,
   ToggleRight,
-  Loader2,
-  GraduationCap,
-  Building2,
-  BookOpen,
-  Search,
-  Heart,
+  Trash2,
+  Users,
 } from "lucide-react"
 import { useAuthStore } from "@/lib/auth-store"
 import { hashPhoneNumber } from "@/lib/secure-storage"
 import { getSafeImageUrl } from "@shared/security/url"
-import { formatVibeAnswers, vibeQuestions } from "@shared/india/quiz"
-import type { Answers } from "@shared/matching/types"
-import { VibeFields } from "@/components/india/vibe-fields"
+import { formatVibeAnswers } from "@shared/india/quiz"
 import { useListingsStore } from "@/lib/listings-store"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
+import type { Listing } from "@/lib/data"
+import { Footer } from "@/components/footer"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,63 +45,17 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { Footer } from "@/components/footer"
-import { allCities } from "@/lib/data"
-import type { Listing } from "@/lib/data"
 
 export default function ProfilePage() {
   const router = useRouter()
-  const { user, isAuthenticated, logout, updateProfile, updateVibeAnswers } = useAuthStore()
+  const { user, isAuthenticated, logout } = useAuthStore()
   const listings = useListingsStore((state) => state.listings)
   const toggleAvailability = useListingsStore((state) => state.toggleAvailability)
   const deleteListing = useListingsStore((state) => state.deleteListing)
 
-  const pageRef = useRef<HTMLDivElement>(null)
-  const statsRef = useRef<HTMLDivElement>(null)
-  const listingsRef = useRef<HTMLDivElement>(null)
-
-  const [isEditingProfile, setIsEditingProfile] = useState(false)
-  const [isEditingVibe, setIsEditingVibe] = useState(false)
-  const [vibeDraft, setVibeDraft] = useState<Answers>({})
-  const [vibeStatus, setVibeStatus] = useState("")
-  const [vibeError, setVibeError] = useState("")
-  const [savingVibe, setSavingVibe] = useState(false)
   const vibeTraits = useMemo(() => formatVibeAnswers(user?.answers || {}), [user?.answers])
 
-  const openVibeEditor = () => {
-    setVibeDraft({ ...(user?.answers || {}) })
-    setVibeStatus("")
-    setVibeError("")
-    setIsEditingVibe(true)
-  }
-
-  const handleSaveVibe = async () => {
-    const missing = vibeQuestions.find((q) => !vibeDraft[q.key])
-    if (missing) {
-      setVibeError(`Please answer all vibe & lifestyle questions (missing: ${missing.title}).`)
-      return
-    }
-    setSavingVibe(true)
-    setVibeError("")
-    setVibeStatus("")
-    const res = await updateVibeAnswers(vibeDraft)
-    setSavingVibe(false)
-    if (res.success) {
-      setIsEditingVibe(false)
-      setVibeStatus("Vibe preferences updated. Roommate matches will recalculate.")
-    } else {
-      setVibeError(res.error || "Could not update vibe preferences.")
-    }
-  }
-  const [editForm, setEditForm] = useState({
-    name: user?.name || "",
-    email: user?.email || "",
-    city: user?.city || "",
-    college: user?.college || "",
-    course: user?.course || "",
-  })
-
-  // Compute SHA-256 hashes for ownerPhones in memory so ownership works without storing plaintext user.phone.
+  // Match landlord ownership via ownerId or SHA-256 phoneHash (never plaintext user.phone).
   const [ownedPhoneIds, setOwnedPhoneIds] = useState<Set<string>>(() => new Set())
   useEffect(() => {
     if (!user?.phoneHash || user.userType === "student") {
@@ -137,7 +77,6 @@ export default function ProfilePage() {
     }
   }, [listings, user?.phoneHash, user?.userType])
 
-  // Get user's listings (for landlords)
   const myListings = useMemo(() => {
     if (user?.userType === "student") return []
     return listings.filter(
@@ -145,461 +84,387 @@ export default function ProfilePage() {
     )
   }, [listings, user?.id, user?.phone, user?.userType, ownedPhoneIds])
 
-  // Get recommended listings for students based on their city
   const recommendedListings = useMemo(() => {
     if (user?.userType !== "student") return []
-    return listings.filter((l) => l.city === user.city && l.status === "approved" && l.isAvailable).slice(0, 4)
+    return listings
+      .filter((l) => l.city === user.city && l.status === "approved" && l.isAvailable)
+      .slice(0, 4)
   }, [listings, user?.city, user?.userType])
 
-  const totalViews = useMemo(() => myListings.reduce((sum, l) => sum + (l.views || 0), 0), [myListings])
+  const totalViews = useMemo(
+    () => myListings.reduce((sum, l) => sum + (l.views || 0), 0),
+    [myListings],
+  )
 
   useEffect(() => {
     if (!isAuthenticated) {
-      router.push("/login")
-      return
+      router.replace("/login?next=%2Fprofile")
     }
-
-    // Update edit form when user changes
-    if (user) {
-      setEditForm({
-        name: user.name || "",
-        email: user.email || "",
-        city: user.city || "",
-        college: user.college || "",
-        course: user.course || "",
-      })
-    }
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: "power4.out" } })
-
-      tl.fromTo(pageRef.current, { opacity: 0 }, { opacity: 1, duration: 0.5 })
-
-      if (statsRef.current) {
-        tl.fromTo(
-          statsRef.current.children,
-          { opacity: 0, y: 40, scale: 0.9, rotateY: 10 },
-          { opacity: 1, y: 0, scale: 1, rotateY: 0, duration: 0.6, stagger: 0.1 },
-          "-=0.3",
-        )
-      }
-
-      if (listingsRef.current) {
-        tl.fromTo(
-          listingsRef.current.children,
-          { opacity: 0, x: -40 },
-          { opacity: 1, x: 0, duration: 0.5, stagger: 0.08 },
-          "-=0.4",
-        )
-      }
-    }, pageRef)
-
-    return () => ctx.revert()
-  }, [isAuthenticated, router, user])
-
-  const handleProfileUpdate = () => {
-    updateProfile(editForm)
-    setIsEditingProfile(false)
-    gsap.fromTo(".profile-card", { scale: 0.98 }, { scale: 1, duration: 0.3, ease: "back.out(2)" })
-  }
-
-  const handleToggleAvailability = (id: string) => {
-    toggleAvailability(id)
-    gsap.fromTo(`[data-listing-id="${id}"]`, { scale: 0.98 }, { scale: 1, duration: 0.3, ease: "back.out(2)" })
-  }
-
-  const handleDeleteListing = (id: string) => {
-    gsap.to(`[data-listing-id="${id}"]`, {
-      opacity: 0,
-      x: -100,
-      duration: 0.4,
-      ease: "power2.in",
-      onComplete: () => deleteListing(id),
-    })
-  }
+  }, [isAuthenticated, router])
 
   if (!isAuthenticated || !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      <div className="flex min-h-[60vh] items-center justify-center bg-canvas">
+        <Loader2 className="h-6 w-6 animate-spin text-ink-secondary" />
       </div>
     )
   }
 
   const isStudent = user.userType === "student"
+  const initials = (user.name || "R")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("")
 
   return (
-    <div ref={pageRef} className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Profile Header */}
-        <div className="flex flex-col lg:flex-row gap-8 mb-8">
-          {/* Profile Card */}
-          <Card className="profile-card flex-1 border-2 rounded-3xl overflow-hidden">
-            <CardHeader className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent pb-6">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="w-20 h-20 rounded-3xl bg-primary/20 flex items-center justify-center">
+    <div className="min-h-screen bg-canvas">
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6 lg:py-12">
+        {/* Top Row: Identity Card + Stats */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <section className="card-tactile rounded-2xl p-6 lg:col-span-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-border-default bg-subtle text-xl font-bold text-ink-primary">
+                  {initials}
+                </div>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h1 className="text-2xl font-bold tracking-[-0.02em] text-ink-primary">
+                      {user.name}
+                    </h1>
                     {isStudent ? (
-                      <GraduationCap className="w-10 h-10 text-primary" />
-                    ) : (
-                      <User className="w-10 h-10 text-primary" />
-                    )}
-                  </div>
-                  <div>
-                    <CardTitle className="text-2xl font-black">{user.name}</CardTitle>
-                    <CardDescription className="flex items-center gap-2 mt-1">
-                      <Phone className="w-4 h-4" />
-                      {user.phone}
-                    </CardDescription>
-                    {isStudent ? (
-                      <Badge className="mt-2 bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20">
-                        <GraduationCap className="w-3 h-3 mr-1" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent-teal-soft px-2.5 py-0.5 text-xs font-medium text-accent-teal">
+                        <GraduationCap className="h-3 w-3" />
                         Student
-                      </Badge>
+                      </span>
                     ) : user.isVerified ? (
-                      <Badge className="mt-2 bg-primary/10 text-primary border-primary/20">
-                        <Shield className="w-3 h-3 mr-1" />
-                        Verified Landlord
-                      </Badge>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent-teal-soft px-2.5 py-0.5 text-xs font-medium text-accent-teal">
+                        <BadgeCheck className="h-3 w-3" />
+                        Verified landlord
+                      </span>
                     ) : (
-                      <Badge className="mt-2 bg-muted text-muted-foreground">
-                        <Home className="w-3 h-3 mr-1" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-ink-secondary">
+                        <Home className="h-3 w-3" />
                         Landlord
-                      </Badge>
+                      </span>
                     )}
                   </div>
-                </div>
-                <div className="flex gap-2">
-                  <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
-                    <DialogTrigger asChild>
-                      <Button variant="outline" size="icon" className="rounded-xl bg-transparent">
-                        <Edit2 className="w-4 h-4" />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="rounded-3xl">
-                      <DialogHeader>
-                        <DialogTitle className="text-xl font-black">Edit Profile</DialogTitle>
-                        <DialogDescription>Update your profile information</DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-4 py-4">
-                        <div className="space-y-2">
-                          <Label>Name</Label>
-                          <Input
-                            value={editForm.name}
-                            onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                            className="rounded-xl"
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label>Email</Label>
-                          <Input
-                            type="email"
-                            value={editForm.email}
-                            onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                            className="rounded-xl"
-                          />
-                        </div>
-                        {/* Student-specific edit fields */}
-                        {isStudent && (
-                          <>
-                            <div className="space-y-2">
-                              <Label>College / Institute</Label>
-                              <Input
-                                value={editForm.college}
-                                onChange={(e) => setEditForm({ ...editForm, college: e.target.value })}
-                                className="rounded-xl"
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Course</Label>
-                              <Input
-                                value={editForm.course}
-                                onChange={(e) => setEditForm({ ...editForm, course: e.target.value })}
-                                className="rounded-xl"
-                              />
-                            </div>
-                          </>
-                        )}
-                        <div className="space-y-2">
-                          <Label>City</Label>
-                          <select
-                            value={editForm.city}
-                            onChange={(e) => setEditForm({ ...editForm, city: e.target.value })}
-                            className="w-full h-10 rounded-xl border-2 bg-background px-3"
-                          >
-                            {allCities.map((c) => (
-                              <option key={c} value={c}>
-                                {c}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <Button onClick={handleProfileUpdate} className="w-full rounded-xl">
-                          Save Changes
-                        </Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="rounded-xl text-destructive hover:bg-destructive/10 bg-transparent"
-                    onClick={logout}
-                  >
-                    <LogOut className="w-4 h-4" />
-                  </Button>
+                  <p className="flex items-center gap-1.5 text-sm text-ink-secondary">
+                    <Phone className="h-3.5 w-3.5 text-ink-muted" />
+                    {user.phone}
+                  </p>
                 </div>
               </div>
-            </CardHeader>
-            <CardContent className="pt-4">
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                {user.email && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Mail className="w-4 h-4" />
-                    {user.email}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <MapPin className="w-4 h-4" />
-                  {user.city}
-                </div>
-                {/* Student-specific info */}
-                {isStudent && user.college && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Building2 className="w-4 h-4" />
-                    {user.college}
-                  </div>
-                )}
-                {isStudent && user.course && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <BookOpen className="w-4 h-4" />
-                    {user.course}
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Calendar className="w-4 h-4" />
-                  Joined {new Date(user.createdAt).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Stats Cards */}
-          <div ref={statsRef} className="grid grid-cols-2 gap-4 lg:flex-1">
+              <div className="flex items-center gap-2">
+                <Link
+                  href="/account"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-brand px-4 text-sm font-semibold text-brand-on-primary transition-colors duration-150 hover:bg-brand-hover"
+                >
+                  <Settings className="h-4 w-4" />
+                  <span>Manage account</span>
+                </Link>
+                <button
+                  type="button"
+                  aria-label="Sign out"
+                  onClick={() => {
+                    logout()
+                    router.push("/")
+                  }}
+                  className="grid h-10 w-10 place-items-center rounded-[10px] border border-border-default bg-surface text-ink-secondary transition-colors hover:border-[#DC2626]/40 hover:bg-[#FEF2F2] hover:text-[#DC2626] dark:hover:bg-[#2E1414]"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 grid grid-cols-1 gap-3 border-t border-border-default pt-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex items-center gap-2 text-ink-secondary">
+                <MapPin className="h-4 w-4 shrink-0 text-ink-muted" />
+                <span className="truncate">{user.city}</span>
+              </div>
+              {user.email && (
+                <div className="flex items-center gap-2 text-ink-secondary">
+                  <Mail className="h-4 w-4 shrink-0 text-ink-muted" />
+                  <span className="truncate">{user.email}</span>
+                </div>
+              )}
+              {isStudent && user.college && (
+                <div className="flex items-center gap-2 text-ink-secondary">
+                  <Building2 className="h-4 w-4 shrink-0 text-ink-muted" />
+                  <span className="truncate">{user.college}</span>
+                </div>
+              )}
+              {isStudent && user.course && (
+                <div className="flex items-center gap-2 text-ink-secondary">
+                  <BookOpen className="h-4 w-4 shrink-0 text-ink-muted" />
+                  <span className="truncate">{user.course}</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 text-ink-secondary">
+                <Calendar className="h-4 w-4 shrink-0 text-ink-muted" />
+                <span>
+                  Joined{" "}
+                  {new Date(user.createdAt).toLocaleDateString("en-IN", {
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* Compact Stats Column */}
+          <div className="grid grid-cols-2 gap-4 lg:col-span-4 lg:grid-cols-1">
             {isStudent ? (
               <>
-                <Card className="border-2 rounded-2xl">
-                  <CardContent className="p-4 text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                      <Search className="w-6 h-6 text-primary" />
-                    </div>
-                    <p className="text-3xl font-black text-foreground">{recommendedListings.length}</p>
-                    <p className="text-xs text-muted-foreground font-medium">Near You</p>
-                  </CardContent>
-                </Card>
-                {/* <Card className="border-2 rounded-2xl">
-                  <CardContent className="p-4 text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-pink-500/10 flex items-center justify-center mx-auto mb-2">
-                      <Heart className="w-6 h-6 text-pink-500" />
-                    </div>
-                    <p className="text-3xl font-black text-foreground">0</p>
-                    <p className="text-xs text-muted-foreground font-medium">Saved</p>
-                  </CardContent>
-                </Card> */}
+                <div className="card-tactile flex items-center justify-between rounded-2xl p-5">
+                  <div>
+                    <p className="text-xs font-medium text-ink-secondary">Rooms in {user.city}</p>
+                    <p className="mt-1 text-3xl font-bold tracking-[-0.02em] text-ink-primary">
+                      {recommendedListings.length}
+                    </p>
+                  </div>
+                  <span className="grid h-11 w-11 place-items-center rounded-xl border border-border-default bg-subtle text-ink-primary">
+                    <Search className="h-5 w-5" />
+                  </span>
+                </div>
+                <div className="card-tactile flex items-center justify-between rounded-2xl p-5">
+                  <div>
+                    <p className="text-xs font-medium text-ink-secondary">Vibe traits set</p>
+                    <p className="mt-1 text-3xl font-bold tracking-[-0.02em] text-ink-primary">
+                      {vibeTraits.length}
+                      <span className="text-base font-medium text-ink-muted">/10</span>
+                    </p>
+                  </div>
+                  <span className="grid h-11 w-11 place-items-center rounded-xl border border-border-default bg-subtle text-ink-primary">
+                    <Users className="h-5 w-5" />
+                  </span>
+                </div>
               </>
             ) : (
               <>
-                <Card className="border-2 rounded-2xl">
-                  <CardContent className="p-4 text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                      <Home className="w-6 h-6 text-primary" />
-                    </div>
-                    <p className="text-3xl font-black text-foreground">{myListings.length}</p>
-                    <p className="text-xs text-muted-foreground font-medium">Properties</p>
-                  </CardContent>
-                </Card>
-                <Card className="border-2 rounded-2xl">
-                  <CardContent className="p-4 text-center">
-                    <div className="w-12 h-12 rounded-2xl bg-blue-500/10 flex items-center justify-center mx-auto mb-2">
-                      <Eye className="w-6 h-6 text-blue-500" />
-                    </div>
-                    <p className="text-3xl font-black text-foreground">{totalViews}</p>
-                    <p className="text-xs text-muted-foreground font-medium">Total Views</p>
-                  </CardContent>
-                </Card>
+                <div className="card-tactile flex items-center justify-between rounded-2xl p-5">
+                  <div>
+                    <p className="text-xs font-medium text-ink-secondary">Active properties</p>
+                    <p className="mt-1 text-3xl font-bold tracking-[-0.02em] text-ink-primary">
+                      {myListings.length}
+                    </p>
+                  </div>
+                  <span className="grid h-11 w-11 place-items-center rounded-xl border border-border-default bg-subtle text-ink-primary">
+                    <Home className="h-5 w-5" />
+                  </span>
+                </div>
+                <div className="card-tactile flex items-center justify-between rounded-2xl p-5">
+                  <div>
+                    <p className="text-xs font-medium text-ink-secondary">Total listing views</p>
+                    <p className="mt-1 text-3xl font-bold tracking-[-0.02em] text-ink-primary">
+                      {totalViews.toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                  <span className="grid h-11 w-11 place-items-center rounded-xl border border-border-default bg-subtle text-ink-primary">
+                    <Eye className="h-5 w-5" />
+                  </span>
+                </div>
               </>
             )}
           </div>
         </div>
 
-        {/* Vibe Preferences Summary & Live Editor (Manage Account) */}
-        <Card className="border border-border-default rounded-2xl mb-8">
-          <CardHeader className="flex flex-row items-center justify-between gap-4 pb-3">
+        {/* Quick Navigation Bar */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Link
+            href="/rooms"
+            className="card-tactile card-tactile-interactive flex items-center justify-between rounded-2xl p-4"
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-border-default bg-subtle text-ink-primary">
+                <Search className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink-primary">Rooms</p>
+                <p className="text-xs text-ink-secondary">Filter & view all details</p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted" />
+          </Link>
+
+          <Link
+            href="/roommates"
+            className="card-tactile card-tactile-interactive flex items-center justify-between rounded-2xl p-4"
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-border-default bg-subtle text-ink-primary">
+                <Users className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink-primary">Roommates</p>
+                <p className="text-xs text-ink-secondary">Swipe compatible people</p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted" />
+          </Link>
+
+          <Link
+            href="/account"
+            className="card-tactile card-tactile-interactive flex items-center justify-between rounded-2xl p-4"
+          >
+            <div className="flex items-center gap-3">
+              <span className="grid h-10 w-10 place-items-center rounded-xl border border-border-default bg-subtle text-ink-primary">
+                <Settings className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-ink-primary">Manage account</p>
+                <p className="text-xs text-ink-secondary">Edit profile & vibe traits</p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-ink-muted" />
+          </Link>
+        </div>
+
+        {/* Vibe & Lifestyle Overview (editing lives on /account) */}
+        <section className="card-tactile rounded-2xl p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-4">
             <div>
-              <CardTitle className="text-lg font-semibold">Vibe & lifestyle</CardTitle>
-              <CardDescription>
-                Saved to your account and used automatically to rank swipeable roommate cards
-              </CardDescription>
+              <h2 className="text-lg font-semibold text-ink-primary">Vibe & lifestyle</h2>
+              <p className="mt-0.5 text-xs text-ink-secondary">
+                Used automatically to rank your swipeable roommate cards.
+              </p>
             </div>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" asChild className="rounded-xl">
-                <Link href="/account">Manage account</Link>
-              </Button>
-              {!isEditingVibe ? (
-                <Button variant="outline" size="sm" onClick={openVibeEditor} className="rounded-xl">
-                  Edit vibe
-                </Button>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsEditingVibe(false)}
-                  className="rounded-xl"
-                >
-                  Cancel
-                </Button>
-              )}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {isEditingVibe ? (
-              <>
-                <VibeFields answers={vibeDraft} onChange={setVibeDraft} />
-                {vibeError && (
-                  <p role="alert" className="text-sm text-[#DC2626]">
-                    {vibeError}
-                  </p>
-                )}
-                <div className="flex gap-2">
-                  <Button
-                    disabled={savingVibe}
-                    onClick={() => void handleSaveVibe()}
-                    className="rounded-xl bg-brand text-brand-on-primary hover:bg-brand-hover"
-                  >
-                    {savingVibe ? "Saving…" : "Save vibe preferences"}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => setIsEditingVibe(false)}
-                    className="rounded-xl"
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </>
-            ) : vibeTraits.length > 0 ? (
+            <Link
+              href="/account"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border-default bg-surface px-3.5 text-xs font-medium text-ink-primary transition-colors hover:border-border-strong hover:bg-subtle"
+            >
+              <Edit2 className="h-3.5 w-3.5" />
+              Edit in Manage Account
+            </Link>
+          </div>
+
+          <div className="pt-4">
+            {vibeTraits.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {vibeTraits.map((trait) => (
-                  <Badge
+                  <span
                     key={trait.key}
-                    variant="secondary"
                     className={`rounded-full px-3 py-1 text-xs font-medium ${
-                      trait.dealbreaker ? "bg-brand-soft text-brand-text" : ""
+                      trait.dealbreaker
+                        ? "bg-brand-soft text-brand-text"
+                        : "bg-subtle text-ink-secondary"
                     }`}
                   >
                     {`${trait.label}: ${trait.value}${trait.dealbreaker ? " • Must" : ""}`}
-                  </Badge>
+                  </span>
                 ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                No vibe answers saved yet. Click <strong>Edit vibe</strong> to set your lifestyle preferences.
-              </p>
-            )}
-            {vibeStatus && (
-              <p role="status" className="text-sm font-medium text-accent-teal">
-                {vibeStatus}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Content Section - Different for students vs landlords */}
-        {isStudent ? (
-          // Student View - Recommended Listings
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2 className="text-2xl font-black text-foreground">Rooms Near You</h2>
-                <p className="text-muted-foreground">Verified listings in {user.city}</p>
-              </div>
-              <Button asChild className="rounded-xl font-bold">
-                <Link href="/browse">
-                  <Search className="w-4 h-4 mr-2" />
-                  Browse All
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border-strong bg-canvas p-4">
+                <p className="text-sm text-ink-secondary">
+                  No vibe answers saved yet. Add them in Manage Account to unlock ranked roommate matches.
+                </p>
+                <Link
+                  href="/account"
+                  className="inline-flex h-9 items-center rounded-[10px] bg-brand px-3.5 text-xs font-semibold text-brand-on-primary transition-colors hover:bg-brand-hover"
+                >
+                  Set vibe now
                 </Link>
-              </Button>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Role-Specific Dashboard Content */}
+        {isStudent ? (
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold tracking-[-0.02em] text-ink-primary">
+                  Rooms near you
+                </h2>
+                <p className="text-sm text-ink-secondary">
+                  Approved listings available in {user.city}.
+                </p>
+              </div>
+              <Link
+                href="/rooms"
+                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border-default bg-surface px-4 text-sm font-medium text-ink-primary transition-colors hover:border-border-strong hover:bg-subtle"
+              >
+                Browse all rooms
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
 
             {recommendedListings.length === 0 ? (
-              <Card className="border-2 border-dashed rounded-3xl">
-                <CardContent className="py-16 text-center">
-                  <div className="w-20 h-20 rounded-3xl bg-secondary flex items-center justify-center mx-auto mb-4">
-                    <Search className="w-10 h-10 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">No listings in {user.city} yet</h3>
-                  <p className="text-muted-foreground mb-6">Try browsing other cities or check back later</p>
-                  <Button asChild className="rounded-xl">
-                    <Link href="/browse">
-                      <Search className="w-4 h-4 mr-2" />
-                      Browse All Cities
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+              <div className="card-tactile rounded-2xl p-10 text-center">
+                <p className="text-base font-semibold text-ink-primary">
+                  No listings in {user.city} yet
+                </p>
+                <p className="mt-1 text-sm text-ink-secondary">
+                  Explore available rooms across other Indian cities.
+                </p>
+                <Link
+                  href="/rooms"
+                  className="mt-4 inline-flex h-10 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-brand-on-primary transition-colors hover:bg-brand-hover"
+                >
+                  Browse all cities
+                </Link>
+              </div>
             ) : (
-              <div ref={listingsRef} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {recommendedListings.map((listing) => (
                   <StudentListingCard key={listing.id} listing={listing} />
                 ))}
               </div>
             )}
-          </div>
+          </section>
         ) : (
-          // Landlord View - My Properties
-          <div className="mb-8">
-            <div className="flex items-center justify-between mb-6">
+          <section className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-black text-foreground">My Properties</h2>
-                <p className="text-muted-foreground">Manage your listed properties</p>
+                <h2 className="text-xl font-bold tracking-[-0.02em] text-ink-primary">
+                  My properties
+                </h2>
+                <p className="text-sm text-ink-secondary">
+                  Manage availability, edit details, or publish a new vacancy.
+                </p>
               </div>
-              <Button asChild className="rounded-xl font-bold">
-                <Link href="/add-listing">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Property
-                </Link>
-              </Button>
+              <Link
+                href="/add-listing"
+                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-brand px-4 text-sm font-semibold text-brand-on-primary transition-colors hover:bg-brand-hover"
+              >
+                <Plus className="h-4 w-4" />
+                Add property
+              </Link>
             </div>
 
             {myListings.length === 0 ? (
-              <Card className="border-2 border-dashed rounded-3xl">
-                <CardContent className="py-16 text-center">
-                  <div className="w-20 h-20 rounded-3xl bg-secondary flex items-center justify-center mx-auto mb-4">
-                    <Home className="w-10 h-10 text-muted-foreground" />
-                  </div>
-                  <h3 className="text-xl font-bold text-foreground mb-2">No properties listed yet</h3>
-                  <p className="text-muted-foreground mb-6">Start by adding your first property</p>
-                  <Button asChild className="rounded-xl">
-                    <Link href="/add-listing">
-                      <Plus className="w-4 h-4 mr-2" />
-                      List Your Property
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+              <div className="card-tactile rounded-2xl p-10 text-center">
+                <p className="text-base font-semibold text-ink-primary">No properties listed yet</p>
+                <p className="mt-1 text-sm text-ink-secondary">
+                  Publish your first room, PG, or shared flat to reach students and professionals.
+                </p>
+                <Link
+                  href="/add-listing"
+                  className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-brand px-4 text-sm font-semibold text-brand-on-primary transition-colors hover:bg-brand-hover"
+                >
+                  <Plus className="h-4 w-4" />
+                  List your property
+                </Link>
+              </div>
             ) : (
-              <div ref={listingsRef} className="space-y-4">
+              <div className="space-y-4">
                 {myListings.map((listing) => (
                   <ListingManagementCard
                     key={listing.id}
                     listing={listing}
-                    onToggleAvailability={() => handleToggleAvailability(listing.id)}
-                    onDelete={() => handleDeleteListing(listing.id)}
+                    onToggleAvailability={() => toggleAvailability(listing.id)}
+                    onDelete={() => deleteListing(listing.id)}
                   />
                 ))}
               </div>
             )}
-          </div>
+          </section>
         )}
       </div>
 
@@ -608,61 +473,55 @@ export default function ProfilePage() {
   )
 }
 
-// Student view listing card
 function StudentListingCard({ listing }: { listing: Listing }) {
   return (
-    <Link href={`/listing/${listing.id}`}>
-      <Card className="border-2 rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all group cursor-pointer">
-        <CardContent className="p-0">
-          <div className="flex">
-            <div className="relative w-32 h-28 flex-shrink-0">
-              <Image
-                src={getSafeImageUrl(
-                  listing.imageUrls[0],
-                  "/placeholder.svg?height=200&width=200&query=room",
-                )}
-                alt={listing.title}
-                fill
-                className="object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-              {listing.isVerified && (
-                <div className="absolute top-2 left-2">
-                  <Badge className="bg-primary text-primary-foreground text-[10px] px-1.5 py-0.5">
-                    <Shield className="w-2.5 h-2.5 mr-0.5" />
-                    Verified
-                  </Badge>
-                </div>
-              )}
-            </div>
-            <div className="flex-1 p-3">
-              <h3 className="font-bold text-foreground text-sm line-clamp-1 group-hover:text-primary transition-colors">
-                {listing.title}
-              </h3>
-              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
-                <MapPin className="w-3 h-3" />
-                {listing.area}
-              </p>
-              <div className="flex items-center gap-2 mt-2">
-                <span className="text-primary font-bold text-sm">₹{listing.rent.toLocaleString("en-IN")}</span>
-                <span className="text-xs text-muted-foreground">/month</span>
-              </div>
-              <div className="flex gap-1 mt-2 flex-wrap">
-                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                  {listing.type.toUpperCase()}
-                </Badge>
-                <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-                  {listing.forGender === "any" ? "Co-ed" : listing.forGender}
-                </Badge>
-              </div>
+    <Link href={`/listing/${listing.id}`} className="group block">
+      <article className="card-tactile card-tactile-interactive flex overflow-hidden rounded-2xl">
+        <div className="relative h-28 w-32 shrink-0 bg-subtle sm:w-36">
+          <Image
+            src={getSafeImageUrl(
+              listing.imageUrls[0],
+              "/placeholder.svg?height=200&width=200&query=room",
+            )}
+            alt={listing.title}
+            fill
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+          {listing.isVerified && (
+            <span className="absolute left-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-accent-teal-soft px-2 py-0.5 text-[10px] font-medium text-accent-teal shadow-sm">
+              <BadgeCheck className="h-2.5 w-2.5" />
+              Verified
+            </span>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-between p-4">
+          <div>
+            <h3 className="truncate text-sm font-semibold text-ink-primary">{listing.title}</h3>
+            <p className="mt-0.5 flex items-center gap-1 text-xs text-ink-secondary">
+              <MapPin className="h-3 w-3 shrink-0 text-ink-muted" />
+              <span className="truncate">{listing.area}</span>
+            </p>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-bold text-ink-primary">
+              ₹{listing.rent.toLocaleString("en-IN")}
+              <span className="text-xs font-normal text-ink-secondary">/mo</span>
+            </p>
+            <div className="flex gap-1">
+              <span className="rounded-full bg-subtle px-2 py-0.5 text-[10px] font-medium uppercase text-ink-secondary">
+                {listing.type}
+              </span>
+              <span className="rounded-full bg-subtle px-2 py-0.5 text-[10px] font-medium capitalize text-ink-secondary">
+                {listing.forGender === "any" ? "Co-ed" : listing.forGender}
+              </span>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </article>
     </Link>
   )
 }
 
-// Landlord view listing management card
 function ListingManagementCard({
   listing,
   onToggleAvailability,
@@ -672,141 +531,141 @@ function ListingManagementCard({
   onToggleAvailability: () => void
   onDelete: () => void
 }) {
-  const statusColors = {
-    approved: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-    pending: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-    hidden: "bg-muted text-muted-foreground border-muted",
+  const statusStyles: Record<Listing["status"], string> = {
+    approved: "bg-[#F0FDF4] text-[#16A34A] dark:bg-[#0F2A1A] dark:text-[#22C55E]",
+    pending: "bg-[#FFFBEB] text-[#D97706] dark:bg-[#2B210C] dark:text-[#F59E0B]",
+    hidden: "bg-subtle text-ink-secondary",
   }
 
   return (
-    <Card
-      data-listing-id={listing.id}
-      className="border-2 rounded-2xl overflow-hidden hover:shadow-lg transition-shadow"
-    >
-      <CardContent className="p-0">
-        <div className="flex flex-col sm:flex-row">
-          {/* Image */}
-          <div className="relative w-full sm:w-48 h-40 sm:h-auto flex-shrink-0">
-            <Image
-              src={getSafeImageUrl(
-                listing.imageUrls[0],
-                "/placeholder.svg?height=200&width=200&query=room",
-              )}
-              alt={listing.title}
-              fill
-              className="object-cover"
-            />
-            {!listing.isAvailable && (
-              <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
-                <Badge variant="secondary" className="text-sm font-bold">
-                  Not Available
-                </Badge>
-              </div>
-            )}
+    <article className="card-tactile flex flex-col overflow-hidden rounded-2xl sm:flex-row">
+      <div className="relative h-44 w-full shrink-0 bg-subtle sm:h-auto sm:w-52">
+        <Image
+          src={getSafeImageUrl(
+            listing.imageUrls[0],
+            "/placeholder.svg?height=200&width=200&query=room",
+          )}
+          alt={listing.title}
+          fill
+          className="object-cover"
+        />
+        {!listing.isAvailable && (
+          <div className="absolute inset-0 flex items-center justify-center bg-[#0A101D]/65">
+            <span className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-primary">
+              Unavailable
+            </span>
           </div>
+        )}
+      </div>
 
-          {/* Content */}
-          <div className="flex-1 p-4 sm:p-5">
-            <div className="flex items-start justify-between gap-4 mb-3">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="font-bold text-foreground line-clamp-1">{listing.title}</h3>
-                  {listing.isVerified && (
-                    <Badge className="bg-primary/10 text-primary border-primary/20 text-xs">
-                      <Shield className="w-3 h-3 mr-1" />
-                      Verified
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground flex items-center gap-1">
-                  <MapPin className="w-3 h-3" />
-                  {listing.area}, {listing.city}
-                </p>
-              </div>
-              <Badge className={`${statusColors[listing.status]} border font-semibold flex-shrink-0`}>
-                {listing.status}
-              </Badge>
-            </div>
-
-            {/* Stats Row */}
-            <div className="flex flex-wrap items-center gap-4 mb-4 text-sm">
-              <div className="flex items-center gap-1.5">
-                <IndianRupee className="w-4 h-4 text-primary" />
-                <span className="font-bold">{listing.rent.toLocaleString("en-IN")}</span>
-                <span className="text-muted-foreground">/month</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Eye className="w-4 h-4" />
-                <span className="font-medium">{listing.views || 0} views</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-muted-foreground">
-                <Calendar className="w-4 h-4" />
-                <span>{new Date(listing.createdAt).toLocaleDateString("en-IN")}</span>
-              </div>
-            </div>
-
-            {/* Actions */}
+      <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant={listing.isAvailable ? "default" : "outline"}
-                size="sm"
-                onClick={onToggleAvailability}
-                className="rounded-xl font-semibold"
-              >
-                {listing.isAvailable ? (
-                  <>
-                    <ToggleRight className="w-4 h-4 mr-1.5" />
-                    Available
-                  </>
-                ) : (
-                  <>
-                    <ToggleLeft className="w-4 h-4 mr-1.5" />
-                    Unavailable
-                  </>
-                )}
-              </Button>
-              <Button variant="outline" size="sm" asChild className="rounded-xl font-semibold bg-transparent">
-                <Link href={`/listing/${listing.id}`}>
-                  <Eye className="w-4 h-4 mr-1.5" />
-                  View
-                </Link>
-              </Button>
-              <Button variant="outline" size="sm" asChild className="rounded-xl font-semibold bg-transparent">
-                <Link href={`/edit-listing/${listing.id}`}>
-                  <Edit2 className="w-4 h-4 mr-1.5" />
-                  Edit
-                </Link>
-              </Button>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="rounded-xl font-semibold text-destructive hover:bg-destructive/10 bg-transparent"
-                  >
-                    <Trash2 className="w-4 h-4 mr-1.5" />
-                    Delete
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent className="rounded-3xl">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Delete this property?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      This action cannot be undone. This will permanently delete your property listing.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={onDelete} className="rounded-xl bg-destructive hover:bg-destructive/90">
-                      Delete
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <h3 className="truncate text-base font-semibold text-ink-primary">{listing.title}</h3>
+              {listing.isVerified && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-accent-teal-soft px-2 py-0.5 text-[11px] font-medium text-accent-teal">
+                  <BadgeCheck className="h-3 w-3" />
+                  Verified
+                </span>
+              )}
             </div>
+            <p className="flex items-center gap-1 text-sm text-ink-secondary">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+              {listing.area}, {listing.city}
+            </p>
           </div>
+          <span className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${statusStyles[listing.status]}`}>
+            {listing.status}
+          </span>
         </div>
-      </CardContent>
-    </Card>
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-secondary">
+          <span className="font-bold text-ink-primary">
+            ₹{listing.rent.toLocaleString("en-IN")}
+            <span className="font-normal text-ink-secondary">/mo</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Eye className="h-4 w-4 text-ink-muted" />
+            {listing.views || 0} views
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Calendar className="h-4 w-4 text-ink-muted" />
+            {new Date(listing.createdAt).toLocaleDateString("en-IN")}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 border-t border-border-default pt-4">
+          <button
+            type="button"
+            onClick={onToggleAvailability}
+            className={`inline-flex h-9 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors ${
+              listing.isAvailable
+                ? "border-brand bg-brand-soft text-brand-text"
+                : "border-border-default bg-surface text-ink-secondary hover:bg-subtle"
+            }`}
+          >
+            {listing.isAvailable ? (
+              <>
+                <ToggleRight className="h-4 w-4" />
+                Available
+              </>
+            ) : (
+              <>
+                <ToggleLeft className="h-4 w-4" />
+                Paused
+              </>
+            )}
+          </button>
+
+          <Link
+            href={`/listing/${listing.id}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border-default bg-surface px-3 text-xs font-medium text-ink-primary transition-colors hover:border-border-strong hover:bg-subtle"
+          >
+            <Eye className="h-3.5 w-3.5 text-ink-secondary" />
+            View
+          </Link>
+
+          <Link
+            href={`/edit-listing/${listing.id}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border-default bg-surface px-3 text-xs font-medium text-ink-primary transition-colors hover:border-border-strong hover:bg-subtle"
+          >
+            <Edit2 className="h-3.5 w-3.5 text-ink-secondary" />
+            Edit
+          </Link>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-border-default bg-surface px-3 text-xs font-medium text-[#DC2626] transition-colors hover:border-[#DC2626]/40 hover:bg-[#FEF2F2] dark:hover:bg-[#2E1414]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="rounded-2xl border border-border-default bg-surface">
+              <AlertDialogHeader>
+                <AlertDialogTitle className="text-ink-primary">Delete this property?</AlertDialogTitle>
+                <AlertDialogDescription className="text-ink-secondary">
+                  This action cannot be undone. This will permanently delete your property listing.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="rounded-[10px] border-border-default bg-surface text-ink-primary hover:bg-subtle">
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={onDelete}
+                  className="rounded-[10px] bg-[#DC2626] text-white hover:bg-[#B91C1C]"
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+      </div>
+    </article>
   )
 }
